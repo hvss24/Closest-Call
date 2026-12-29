@@ -17,3 +17,6 @@ form { display: flex; flex-direction: column; gap: 12px; }
 h3 { margin: 12px 0 0; }
 ul.scores li { display: flex; justify-content: space-between; padding: 8px 12px; }
 ul.scores li.mine { outline: 2px solid #fca311; }
+.rules { background: #ffffff0d; border-radius: 10px; padding: 12px; }
+.rules h3 { margin: 0; }
+.rules ul li { display: flex; justify-content: space-between; padding: 8px 12px; }

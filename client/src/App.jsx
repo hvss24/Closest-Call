@@ -31,6 +31,22 @@ function CopyButton({ link }) {
   return <button onClick={copy}>{label}</button>;
 }
 
+function Rules() {
+  return (
+    <section className="rules">
+      <h3>How to play</h3>
+      <p>Guess the number, then bet on whose guess is closest.</p>
+      <ul>
+        <li><span>Your guess is closest</span><b>+3</b></li>
+        <li><span>Your guess is exact</span><b>+5</b></li>
+        <li><span>You bet on the closest</span><b>+2</b></li>
+      </ul>
+      <p className="label">30s to guess, 20s to bet. Ties all score. You can't bet on yourself.</p>
+      <p className="label">Tournament: the top 2 of each table go through.</p>
+    </section>
+  );
+}
+
 export default function App() {
   const [room, setRoom] = useState(null);
   const [me, setMe] = useState(null);
@@ -103,6 +119,7 @@ export default function App() {
         <h1 className="code">{room.code}</h1>
         <JoinQR link={`${location.origin}?room=${room.code}`} />
         <CopyButton link={`${location.origin}?room=${room.code}`} />
+        <Rules />
         <h2>Players ({room.players.length})</h2>
         <ul>
           {room.players.map((p) => (
