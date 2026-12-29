@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+import { io } from 'socket.io-client';
+
+const socket = io();
+const KEY = 'closest-call-session';
+// sessionStorage survives a refresh and is separate per tab (handy for testing)
+const load = () => JSON.parse(sessionStorage.getItem(KEY) || 'null');
+
+export default function App() {
+  const [room, setRoom] = useState(null);
+  const [me, setMe] = useState(null);
+  const [name, setName] = useState('');
+  const [code, setCode] = useState(new URLSearchParams(location.search).get('room') || '');
+  const [error, setError] = useState('');
+  const [online, setOnline] = useState(socket.connected);
+  const [busy, setBusy] = useState(false);
+
+  function send(event, data) {
+    setError('');
+    setBusy(true);
+    socket.emit(event, data, (res) => {
+      setBusy(false);
+      if (!res.ok) {
+        if (event === 'rejoin') {
+          sessionStorage.removeItem(KEY);
+          setRoom(null);
+        }
+        return setError(res.error);
+      }
+      sessionStorage.setItem(KEY, JSON.stringify({ code: res.code, token: res.token }));
+      setMe(res.playerId);
+    });
+  }
+
+  useEffect(() => {
+    // Runs on first load and after every dropped connection
+    const onConnect = () => {
+      setOnline(true);
+      const session = load();
+      if (session) send('rejoin', session);
+    };
+    const onDisconnect = () => {
+      setOnline(false);
+      setBusy(false);
+    };
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on('room', setRoom);
+    if (socket.connected) onConnect();
+    return () => {
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off('room', setRoom);
+    };
+  }, []);
+
+  if (room) {
+    return (
+      <main>
+        {!online && <p className="error">Reconnecting…</p>}
+        <p className="label">Room code</p>
+        <h1 className="code">{room.code}</h1>
+        <button onClick={() => navigator.clipboard?.writeText(`${location.origin}?room=${room.code}`)}>
+          Copy invite link
+        </button>
+        <h2>Players ({room.players.length})</h2>
+        <ul>
+          {room.players.map((p) => (
+            <li key={p.id} className={p.connected ? '' : 'away'}>
+              {p.name}
+              {p.id === me && ' (you)'}
+              {p.id === room.hostId && ' 👑'}
+              {!p.connected && ' · away'}
+            </li>
+          ))}
+        </ul>
+        <p className="label">Waiting for the game to start…</p>
+      </main>
+    );
+  }
+
+  return (
+    <main>
+      <h1>Closest Call</h1>
+      <input placeholder="Your name" maxLength={16} value={name} onChange={(e) => setName(e.target.value)} />
+      <input
+        placeholder="Room code (to join)"
+        maxLength={4}
+        value={code}
+        onChange={(e) => setCode(e.target.value.toUpperCase())}
+      />
+      <button disabled={busy || !online || !code} onClick={() => send('join', { code, name })}>
+        Join room
+      </button>
+      <button disabled={busy || !online} className="secondary" onClick={() => send('create', { name })}>
+        Create a new room
+      </button>
+      {error && <p className="error">{error}</p>}
+    </main>
+  );
+}
