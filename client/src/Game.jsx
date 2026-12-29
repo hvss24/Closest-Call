@@ -38,7 +38,12 @@ export default function Game({ room, me, send, busy }) {
   return (
     <>
       {room.match.tournament && <p className="label">{room.match.final ? 'Final' : `Stage ${room.match.stage}: top 2 go through`}</p>}
-      <p className="label">Round {game.round} of {game.totalRounds} · {seconds}s</p>
+      <p className="label">Round {game.round} of {game.totalRounds}</p>
+      <p className="timer">
+        {game.phase === 'guess' && `Guess: ${seconds}s`}
+        {game.phase === 'bet' && `Bet: ${seconds}s`}
+        {game.phase === 'reveal' && `${game.round < game.totalRounds ? 'Next round' : 'Results'} in ${seconds}s`}
+      </p>
       <h2>{game.question}</h2>
 
       {game.phase === 'guess' &&
@@ -54,6 +59,24 @@ export default function Game({ room, me, send, busy }) {
                 {id === me ? 'You' : name(id)}: {guess}
               </button>
             ))}
+        </>
+      )}
+
+      {game.phase !== 'reveal' && (
+        <>
+          <p className="label">{game.submitted.length} of {board.length} answered</p>
+          <h3>Scores</h3>
+          <ul className="scores">
+            {board.map(([id, score], i) => (
+              // Big tables: show the top 5 and yourself
+              (i < 5 || id === me) && (
+                <li key={id} className={id === me ? 'mine' : ''}>
+                  <span>{i + 1}. {id === me ? 'You' : name(id)}</span>
+                  <span>{score}</span>
+                </li>
+              )
+            ))}
+          </ul>
         </>
       )}
 

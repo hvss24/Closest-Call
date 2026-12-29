@@ -13,3 +13,7 @@ li.away { opacity: 0.5; }
 .error { color: #ff8a80; }
 form { display: flex; flex-direction: column; gap: 12px; }
 .qr { align-self: center; border-radius: 10px; max-width: 100%; }
+.timer { font-size: 1.4rem; font-weight: 700; color: #fca311; margin: 0; }
+h3 { margin: 12px 0 0; }
+ul.scores li { display: flex; justify-content: space-between; padding: 8px 12px; }
+ul.scores li.mine { outline: 2px solid #fca311; }

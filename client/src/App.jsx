@@ -17,6 +17,20 @@ function JoinQR({ link }) {
   return src && <img className="qr" src={src} alt="QR code to join this room" />;
 }
 
+function CopyButton({ link }) {
+  const [label, setLabel] = useState('Copy invite link');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setLabel('✓ Link copied');
+    } catch {
+      setLabel('Could not copy. Share the code or QR');
+    }
+    setTimeout(() => setLabel('Copy invite link'), 2000);
+  }
+  return <button onClick={copy}>{label}</button>;
+}
+
 export default function App() {
   const [room, setRoom] = useState(null);
   const [me, setMe] = useState(null);
@@ -88,9 +102,7 @@ export default function App() {
         <p className="label">Room code</p>
         <h1 className="code">{room.code}</h1>
         <JoinQR link={`${location.origin}?room=${room.code}`} />
-        <button onClick={() => navigator.clipboard?.writeText(`${location.origin}?room=${room.code}`)}>
-          Copy invite link
-        </button>
+        <CopyButton link={`${location.origin}?room=${room.code}`} />
         <h2>Players ({room.players.length})</h2>
         <ul>
           {room.players.map((p) => (
