@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
+import Game from './Game.jsx';
+import Standings from './Standings.jsx';
 
 const socket = io();
 const KEY = 'closest-call-session';
@@ -27,6 +29,7 @@ export default function App() {
         }
         return setError(res.error);
       }
+      if (!res.token) return; // game actions only need "ok"
       sessionStorage.setItem(KEY, JSON.stringify({ code: res.code, token: res.token }));
       setMe(res.playerId);
     });
@@ -54,6 +57,21 @@ export default function App() {
     };
   }, []);
 
+  if (room?.match) {
+    const playing = room.phase === 'playing' && room.game && room.game.phase !== 'done';
+    return (
+      <main>
+        {!online && <p className="error">Reconnecting…</p>}
+        {playing ? (
+          <Game room={room} me={me} send={send} busy={busy || !online} />
+        ) : (
+          <Standings room={room} me={me} send={send} busy={busy || !online} />
+        )}
+        {error && <p className="error">{error}</p>}
+      </main>
+    );
+  }
+
   if (room) {
     return (
       <main>
@@ -74,7 +92,19 @@ export default function App() {
             </li>
           ))}
         </ul>
-        <p className="label">Waiting for the game to start…</p>
+        {me === room.hostId ? (
+          <>
+            <button disabled={busy || !online || room.players.length < 3} onClick={() => send('start')}>
+              {room.players.length < 3 ? 'Need at least 3 players' : 'Start single game'}
+            </button>
+            <button className="secondary" disabled={busy || !online || room.players.length < 7} onClick={() => send('start', { tournament: true })}>
+              {room.players.length < 7 ? 'Tournament needs 7 players' : 'Start tournament'}
+            </button>
+          </>
+        ) : (
+          <p className="label">Waiting for the host to start…</p>
+        )}
+        {error && <p className="error">{error}</p>}
       </main>
     );
   }

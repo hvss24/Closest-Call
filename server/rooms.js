@@ -1,5 +1,6 @@
 // Pure room logic: no sockets here, so it is easy to test and explain.
 import { randomUUID, randomInt } from 'node:crypto';
+import { matchView } from './match.js';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O: easy to misread
 export const MAX_PLAYERS = 100;
@@ -40,7 +41,7 @@ export function createRoomStore() {
   function join(code, name) {
     const room = get(code);
     const clean = cleanName(name);
-    if (room.phase !== 'lobby') throw new Error('Game already started');
+    if (room.phase === 'playing') throw new Error('Game already started');
     if (room.players.length >= MAX_PLAYERS) throw new Error('Room is full');
     if (room.players.some((p) => p.name.toLowerCase() === clean.toLowerCase())) {
       throw new Error('That name is taken');
@@ -59,11 +60,12 @@ export function createRoomStore() {
   }
 
   // What every phone is allowed to see (never the tokens)
-  const publicState = (room) => ({
+  const publicState = (room, playerId) => ({
     code: room.code,
     hostId: room.hostId,
     phase: room.phase,
     players: room.players.map(({ id, name, connected }) => ({ id, name, connected })),
+    ...matchView(room, playerId),
   });
 
   const remove = (code) => rooms.delete(code);
