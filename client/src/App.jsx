@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
+import QRCode from 'qrcode';
 import Game from './Game.jsx';
 import Standings from './Standings.jsx';
 
@@ -7,6 +8,14 @@ const socket = io();
 const KEY = 'closest-call-session';
 // sessionStorage survives a refresh and is separate per tab (handy for testing)
 const load = () => JSON.parse(sessionStorage.getItem(KEY) || 'null');
+
+function JoinQR({ link }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    QRCode.toDataURL(link, { width: 220, margin: 2 }).then(setSrc);
+  }, [link]);
+  return src && <img className="qr" src={src} alt="QR code to join this room" />;
+}
 
 export default function App() {
   const [room, setRoom] = useState(null);
@@ -78,6 +87,7 @@ export default function App() {
         {!online && <p className="error">Reconnecting…</p>}
         <p className="label">Room code</p>
         <h1 className="code">{room.code}</h1>
+        <JoinQR link={`${location.origin}?room=${room.code}`} />
         <button onClick={() => navigator.clipboard?.writeText(`${location.origin}?room=${room.code}`)}>
           Copy invite link
         </button>

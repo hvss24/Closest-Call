@@ -5,7 +5,11 @@ import { Server } from 'socket.io';
 import { createRoomStore } from './rooms.js';
 import { submitGuess, submitBet, advance, everyoneIn } from './game.js';
 import { startMatch, nextStage, stageDone, tableOf } from './match.js';
-import questions from './questions.json' with { type: 'json' };
+import { connectDb, getQuestions, saveResult } from './db.js';
+
+try {
+  process.loadEnvFile(); // reads .env on your laptop; Render sets variables itself
+} catch {}
 
 const app = express();
 const http = createServer(app);
@@ -43,9 +47,12 @@ function nextPhase(room, table) {
 
 // The final ends the match at once; otherwise pause so people can see who is through
 function endStage(room) {
-  if (room.match.tables.length === 1) return nextStage(room, questions);
+  if (room.match.tables.length === 1) {
+    nextStage(room, getQuestions());
+    return saveResult(room);
+  }
   room.breakTimer = setTimeout(() => {
-    nextStage(room, questions);
+    nextStage(room, getQuestions());
     startClocks(room);
   }, BREAK_MS * TIME_SCALE);
 }
@@ -105,7 +112,7 @@ io.on('connection', (socket) => {
   }
 
   act('start', (room, playerId, { tournament }) => {
-    startMatch(room, playerId, questions, tournament === true);
+    startMatch(room, playerId, getQuestions(), tournament === true);
     startClocks(room);
   });
 
@@ -144,4 +151,5 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
+connectDb(process.env.MONGODB_URI);
 http.listen(PORT, () => console.log(`Server on http://localhost:${PORT}`));

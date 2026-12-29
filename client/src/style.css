@@ -12,3 +12,4 @@ li { background: #ffffff1a; padding: 12px; border-radius: 10px; }
 li.away { opacity: 0.5; }
 .error { color: #ff8a80; }
 form { display: flex; flex-direction: column; gap: 12px; }
+.qr { align-self: center; border-radius: 10px; max-width: 100%; }
